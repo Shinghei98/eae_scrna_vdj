@@ -1791,18 +1791,18 @@ figure_2b_gsea_result <- local({
   }
   selected_result <- selected_result |>
     mutate(
-      minus_log2_fdr = -log2(
+      minus_log10_fdr = -log10(
         pmax(.data$fdr_bh_all_sources, .Machine$double.xmin)
       )
     )
 
-  dcln_scores <- selected_result$minus_log2_fdr[
+  dcln_scores <- selected_result$minus_log10_fdr[
     selected_result$enrichment_direction == "dCLN"
   ]
   dcln_terms <- selected_result$display_term[
     selected_result$enrichment_direction == "dCLN"
   ]
-  mng_scores <- selected_result$minus_log2_fdr[
+  mng_scores <- selected_result$minus_log10_fdr[
     selected_result$enrichment_direction == "MNG"
   ]
   mng_terms <- selected_result$display_term[
@@ -1821,17 +1821,18 @@ figure_2b_gsea_result <- local({
   spacer_row <- selected_result[1L, , drop = FALSE]
   spacer_row$display_term <- factor(spacer_label, levels = term_levels)
   spacer_row$enrichment_direction <- NA_character_
-  spacer_row$minus_log2_fdr <- 0
+  spacer_row$minus_log10_fdr <- 0
   plot_data <- bind_rows(selected_result, spacer_row)
 
   mng_color <- "#FF6B6B"
   dcln_color <- "#5B9DF5"
-  x_axis_max <- 5 * ceiling(max(plot_data$minus_log2_fdr, na.rm = TRUE) / 5)
+  x_axis_step <- 2
+  x_axis_max <- x_axis_step * ceiling(max(plot_data$minus_log10_fdr, na.rm = TRUE) / x_axis_step)
   pathway_plot <- ggplot(
     plot_data,
     aes(
       x = display_term,
-      y = minus_log2_fdr,
+      y = minus_log10_fdr,
       fill = enrichment_direction
     )
   ) +
@@ -1843,13 +1844,13 @@ figure_2b_gsea_result <- local({
       drop = FALSE
     ) +
     scale_y_continuous(
-      breaks = seq(0, x_axis_max, by = 5),
+      breaks = seq(0, x_axis_max, by = x_axis_step),
       limits = c(0, x_axis_max),
       expand = expansion(mult = c(0, 0))
     ) +
     labs(
       x = "Functional ontology term",
-      y = "−log₂(BH-adjusted P)",
+      y = "−log₁₀(BH-adjusted P)",
       fill = "Enrichment\nin genes for"
     ) +
     theme_classic(base_size = 18) +
@@ -1922,7 +1923,7 @@ figure_2b_gsea_result <- local({
     selected_result |>
       arrange(
         .data$enrichment_direction,
-        desc(.data$minus_log2_fdr)
+        desc(.data$minus_log10_fdr)
       ),
     selected_csv,
     row.names = FALSE
